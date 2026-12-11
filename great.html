@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Great Expectation - Sienna Spiro (Coding Lyrics)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: #0b0e14;
+      color: #d4d4d4;
+      font-family: 'Consolas', 'Courier New', monospace;
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+    }
+
+    /* Layar Awal */
+    #start-screen {
+      position: fixed;
+      inset: 0;
+      background-color: #0b0e14;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      z-index: 50;
+      cursor: pointer;
+      text-align: center;
+      padding: 20px;
+    }
+    #start-screen h1 {
+      color: #ff5555;
+      font-size: 1.6rem;
+      letter-spacing: 2px;
+      margin-bottom: 12px;
+    }
+    #start-screen p {
+      color: #8b949e;
+      font-size: 0.95rem;
+      margin-bottom: 24px;
+    }
+
+    /* Tombol Buka Panel Lirik */
+    #open-setup-btn {
+      background: #161b22;
+      color: #56b6c2;
+      border: 1px solid #30363d;
+      padding: 10px 18px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.9rem;
+      cursor: pointer;
+      transition: 0.2s;
+    }
+    #open-setup-btn:hover { background: #21262d; border-color: #56b6c2; }
+
+    /* Modal Panel Input Lirik & Audio */
+    #setup-modal {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 14, 20, 0.95);
+      z-index: 200;
+      justify-content: center;
+      align-items: center;
+      padding: 20px;
+    }
+    .modal-box {
+      background: #161b22;
+      border: 1px solid #30363d;
+      border-radius: 10px;
+      width: 100%;
+      max-width: 760px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      max-height: 90vh;
+      overflow-y: auto;
+    }
+    .modal-box h2 { color: #ff5555; font-size: 1.2rem; }
+    .modal-box label { color: #c9d1d9; font-size: 0.85rem; display: block; margin-bottom: 5px; }
+    .modal-box input[type="text"], .modal-box textarea {
+      width: 100%;
+      background: #0d1117;
+      border: 1px solid #30363d;
+      color: #e6edf3;
+      padding: 10px;
+      border-radius: 6px;
+      font-family: inherit;
+      font-size: 0.88rem;
+    }
+    .modal-box textarea { height: 240px; resize: vertical; line-height: 1.5; }
+    .row-inputs { display: flex; gap: 12px; }
+    .row-inputs > div { flex: 1; }
+    .btn-group { display: flex; justify-content: flex-end; gap: 10px; margin-top: 8px; }
+    .btn-primary {
+      background: #ff5555; color: #fff; border: none; padding: 10px 20px;
+      border-radius: 6px; font-family: inherit; font-weight: bold; cursor: pointer;
+    }
+    .btn-secondary {
+      background: #21262d; color: #c9d1d9; border: 1px solid #30363d;
+      padding: 10px 16px; border-radius: 6px; font-family: inherit; cursor: pointer;
+    }
+
+    /* Area Tampilan Kode Lirik */
+    #editor-container {
+      width: 90%;
+      max-width: 1020px;
+      height: 75vh;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+    #editor { width: 100%; transition: transform 0.45s ease-out; }
+    .code-line {
+      font-size: 1.45rem;
+      line-height: 2.35;
+      white-space: pre-wrap;
+      opacity: 1;
+      transition: opacity 0.5s ease, filter 0.5s ease;
+    }
+    .code-line.faded { opacity: 0.22; filter: blur(0.6px); }
+    .line-number {
+      color: #4b5263;
+      display: inline-block;
+      width: 45px;
+      user-select: none;
+      font-size: 1.05rem;
+    }
+
+    /* Warna Syntax */
+    .tok-red    { color: #ff5555; font-weight: bold; }
+    .tok-white  { color: #e6edf3; }
+    .tok-green  { color: #98c379; }
+    .tok-cyan   { color: #56b6c2; }
+    .tok-purple { color: #c678dd; }
+    .tok-yellow { color: #e5c07b; }
+    .tok-gray   { color: #5c6370; font-style: italic; }
+
+    /* Kursor Kedip */
+    .cursor {
+      display: inline-block;
+      width: 11px;
+      height: 1.4rem;
+      background-color: #ff5555;
+      vertical-align: middle;
+      margin-left: 2px;
+      animation: blink 0.8s infinite;
+    }
+    @keyframes blink { 0%, 50% { opacity: 1; } 51%, 100% { opacity: 0; } }
+  </style>
+</head>
+<body>
+
+  <!-- Layar Awal -->
+  <div id="start-screen" onclick="startShow()">
+    <h1>[ KLIK DI MANA SAJA UNTUK MULAI ]</h1>
+    <p>Tekan F11 untuk fullscreen terlebih dahulu • Tekan R untuk mengulang</p>
+    <button id="open-setup-btn" onclick="openModal(event)">⚙️ Upload Lagu MP3 / Sesuaikan Timing</button>
+  </div>
+
+  <!-- Panel Pengaturan Lirik & Audio -->
+  <div id="setup-modal">
+    <div class="modal-box" onclick="event.stopPropagation()">
+      <h2>Pengaturan Lagu & Timing Lirik</h2>
+      <div class="row-inputs">
+        <div>
+          <label>Judul Lagu</label>
+          <input type="text" id="input-title" value="Great Expectation">
+        </div>
+        <div>
+          <label>Nama Artis</label>
+          <input type="text" id="input-artist" value="Sienna Spiro">
+        </div>
+      </div>
+
+      <div>
+        <label>Upload File Lagu MP3 (Opsional - agar musik otomatis jalan saat layar diklik)</label>
+        <input type="file" id="input-audio" accept="audio/*" style="color:#8b949e; font-size:0.85rem;">
+      </div>
+
+      <div>
+        <label>Lirik Lagu (Format: <b>detik | lirik</b> — sesuaikan angka detik dengan file lagumu)</label>
+        <textarea id="input-lyrics">1.5 | In my head, you lay down next to me
+6.0 | Kiss my lips, hold me carefully
+10.5 | Say goodbye and feel all the withdrawals
+15.0 | But it's not the same in reality
+19.5 | I say your name, but you don't get back to me
+24.0 | 'Til you got something you need me for
+28.5 | So, I sing just to know I'm alive
+33.0 | And I cried all the tears I could cry
+37.5 | If happiness is just an illusion
+41.5 | You were the best I ever had
+45.5 | If you can't be what I want
+49.5 | And the things you say aren't true
+53.5 | All I need is the great expectation of you
+58.5 | Expectation of you
+63.5 | The tracks of my tears go back for years
+68.0 | When I was young, I've always had the fears
+72.5 | One would leave, so I held on so long
+77.0 | But to each their own, you come and go a lot
+81.5 | It's black and white, but I go back and change the plot
+86.0 | Just to have you in the way I want
+90.5 | So, I sing just to know I'm alive
+95.0 | And I cried all the tears I could cry
+99.5 | If happiness is just an illusion
+103.5 | You were the best I ever had
+107.5 | If you can't be what I want
+111.5 | And the things you say aren't true
+115.5 | All I need is the great expectation of you
+121.0 | Cry my tears and let them dry
+125.5 | Cry my tears and testify
+130.0 | You exist inside my mind
+134.5 | You so, so I
+138.5 | Sing just to know I'm alive
+143.0 | And I cried all the tears I could cry
+147.5 | If happiness is just an illusion
+151.5 | You were the best I ever had
+155.5 | If you can't be what I want
+159.5 | And the things you say aren't true
+163.5 | All I need is the great expectation of you
+168.5 | All I need is... All I need is you</textarea>
+      </div>
+
+      <div class="btn-group">
+        <button class="btn-secondary" onclick="closeModal()">Batal</button>
+        <button class="btn-primary" onclick="saveAndClose()">Simpan & Terapkan</button>
+      </div>
+    </div>
+  </div>
+
+  <audio id="song-audio"></audio>
+
+  <div id="editor-container">
+    <div id="editor"></div>
+  </div>
+
+  <script>
+    let scriptLines = [];
+    let lineCounter = 0;
+    let isStarted = false;
+    let timers = [];
+    const MAX_VISIBLE_LINES = 5;
+
+    // Variasi gaya sintaks kode untuk tiap baris lirik
+    const codeWrappers = [
+      (txt) => [
+        { text: 'memory', type: 'red' }, { text: '.replay(', type: 'white' },
+        { text: `"${txt}"`, type: 'green' }, { text: ');', type: 'white' }
+      ],
+      (txt) => [
+        { text: 'const ', type: 'purple' }, { text: 'feeling ', type: 'cyan' },
+        { text: '= ', type: 'white' }, { text: `"${txt}"`, type: 'green' }, { text: ';', type: 'white' }
+      ],
+      (txt) => [
+        { text: 'illusion', type: 'red' }, { text: '.render({ ', type: 'white' },
+        { text: 'lyric: ', type: 'cyan' }, { text: `"${txt}"`, type: 'yellow' },
+        { text: ' });', type: 'white' }
+      ],
+      (txt) => [
+        { text: 'if', type: 'purple' }, { text: '(reality !== dream){ ', type: 'white' },
+        { text: `"${txt}"`, type: 'green' }, { text: ' }', type: 'white' }
+      ]
+    ];
+
+    function buildScriptFromInput() {
+      const title = document.getElementById('input-title').value.trim() || 'Great Expectation';
+      const artist = document.getElementById('input-artist').value.trim() || 'Sienna Spiro';
+      const rawText = document.getElementById('input-lyrics').value.trim();
+      const lines = rawText.split('\n').filter(l => l.trim() !== '');
+
+      scriptLines = [
+        {
+          delay: 200,
+          speed: 35,
+          tokens: [
+            { text: artist.toLowerCase().replace(/\s+/g, '_'), type: 'red' },
+            { text: '.play(', type: 'white' },
+            { text: `"${title}"`, type: 'green' },
+            { text: '){ ', type: 'white' },
+            { text: 'mood: ', type: 'cyan' },
+            { text: '"melancholy"', type: 'red' },
+            { text: ' };', type: 'white' }
+          ]
+        }
+      ];
+
+      lines.forEach((line, idx) => {
+        let timeSec = (idx + 1) * 4.2;
+        let lyricText = line.trim();
+
+        if (line.includes('|')) {
+          const parts = line.split('|');
+          const parsedTime = parseFloat(parts[0].trim());
+          if (!isNaN(parsedTime)) timeSec = parsedTime;
+          lyricText = parts.slice(1).join('|').trim();
+        }
+
+        const wrapper = codeWrappers[idx % codeWrappers.length];
+        scriptLines.push({
+          delay: Math.round(timeSec * 1000),
+          speed: 42, // Kecepatan ketik sedang-halus sesuai tempo lagu balada
+          tokens: wrapper(lyricText)
+        });
+      });
+    }
+
+    function openModal(e) {
+      e.stopPropagation();
+      document.getElementById('setup-modal').style.display = 'flex';
+    }
+
+    function closeModal() {
+      document.getElementById('setup-modal').style.display = 'none';
+    }
+
+    function saveAndClose() {
+      const audioInput = document.getElementById('input-audio');
+      const audioEl = document.getElementById('song-audio');
+      if (audioInput.files && audioInput.files[0]) {
+        audioEl.src = URL.createObjectURL(audioInput.files[0]);
+      }
+      buildScriptFromInput();
+      closeModal();
+    }
+
+    function startShow() {
+      if (isStarted) return;
+      if (scriptLines.length === 0) buildScriptFromInput();
+
+      isStarted = true;
+      document.getElementById('start-screen').style.display = 'none';
+
+      const audioEl = document.getElementById('song-audio');
+      if (audioEl.src) {
+        audioEl.currentTime = 0;
+        audioEl.play().catch(() => {});
+      }
+
+      scriptLines.forEach((lineObj) => {
+        const t = setTimeout(() => typeLine(lineObj), lineObj.delay);
+        timers.push(t);
+      });
+    }
+
+    function resetShow() {
+      timers.forEach(t => clearTimeout(t));
+      timers = [];
+      isStarted = false;
+      lineCounter = 0;
+      const editor = document.getElementById('editor');
+      editor.innerHTML = '';
+      editor.style.transform = 'translateY(0px)';
+
+      const audioEl = document.getElementById('song-audio');
+      if (audioEl.src) {
+        audioEl.pause();
+        audioEl.currentTime = 0;
+      }
+      document.getElementById('start-screen').style.display = 'flex';
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key.toLowerCase() === 'r' && document.getElementById('setup-modal').style.display !== 'flex') {
+        resetShow();
+      }
+    });
+
+    function typeLine(lineObj) {
+      document.querySelectorAll('.cursor').forEach(c => c.remove());
+      const allLines = document.querySelectorAll('.code-line');
+      if (allLines.length >= 2) allLines[allLines.length - 2].classList.add('faded');
+
+      lineCounter++;
+      const editor = document.getElementById('editor');
+      const lineDiv = document.createElement('div');
+      lineDiv.className = 'code-line';
+
+      const numSpan = document.createElement('span');
+      numSpan.className = 'line-number';
+      numSpan.textContent = lineCounter;
+      lineDiv.appendChild(numSpan);
+
+      const contentSpan = document.createElement('span');
+      lineDiv.appendChild(contentSpan);
+
+      const cursorSpan = document.createElement('span');
+      cursorSpan.className = 'cursor';
+      lineDiv.appendChild(cursorSpan);
+
+      editor.appendChild(lineDiv);
+
+      if (lineCounter > MAX_VISIBLE_LINES) {
+        const offset = (lineCounter - MAX_VISIBLE_LINES) * 55;
+        editor.style.transform = `translateY(-${offset}px)`;
+      }
+
+      const charQueue = [];
+      lineObj.tokens.forEach(token => {
+        for (let char of token.text) charQueue.push({ char, type: token.type });
+      });
+
+      let charIndex = 0;
+      const typingInterval = setInterval(() => {
+        if (charIndex < charQueue.length) {
+          const item = charQueue[charIndex];
+          const span = document.createElement('span');
+          span.className = `tok-${item.type}`;
+          span.textContent = item.char;
+          contentSpan.appendChild(span);
+          charIndex++;
+        } else {
+          clearInterval(typingInterval);
+        }
+      }, lineObj.speed);
+    }
+
+    buildScriptFromInput();
+  </script>
+</body>
+</html>
